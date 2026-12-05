@@ -23,7 +23,7 @@ export function createProvider(opts: ProviderOptions = {}): LLMProvider {
       name: "gemini",
       apiKey,
       baseUrl: opts.baseUrl ?? "https://generativelanguage.googleapis.com/v1beta/openai",
-      model: opts.model ?? process.env.RULELOCK_MODEL ?? "gemini-2.5-flash"
+      model: opts.model ?? process.env.RULELOCK_MODEL ?? "gemini-3.5-flash-lite"
     });
   }
 
