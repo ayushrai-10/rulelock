@@ -4,6 +4,8 @@ export interface ToolCall {
   id: string;
   name: string;
   arguments: Record<string, unknown>;
+  /** Provider-specific metadata (e.g. Gemini thought_signature) preserved across turns. */
+  extraContent?: Record<string, unknown>;
 }
 
 export interface ChatMessage {

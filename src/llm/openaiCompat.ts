@@ -15,6 +15,7 @@ interface WireMessage {
     id: string;
     type: "function";
     function: { name: string; arguments: string };
+    extra_content?: Record<string, unknown>;
   }>;
 }
 
@@ -25,6 +26,7 @@ interface WireResponse {
       tool_calls?: Array<{
         id: string;
         function: { name: string; arguments: string };
+        extra_content?: Record<string, unknown>;
       }>;
     };
   }>;
@@ -56,7 +58,8 @@ export class OpenAICompatProvider implements LLMProvider {
           tool_calls: m.toolCalls.map((tc) => ({
             id: tc.id,
             type: "function",
-            function: { name: tc.name, arguments: JSON.stringify(tc.arguments) }
+            function: { name: tc.name, arguments: JSON.stringify(tc.arguments) },
+            ...(tc.extraContent ? { extra_content: tc.extraContent } : {})
           }))
         };
       }
@@ -98,7 +101,12 @@ export class OpenAICompatProvider implements LLMProvider {
       } catch {
         parsed = {};
       }
-      return { id: tc.id, name: tc.function.name, arguments: parsed };
+      return {
+        id: tc.id,
+        name: tc.function.name,
+        arguments: parsed,
+        ...(tc.extra_content ? { extraContent: tc.extra_content } : {})
+      };
     });
 
     return {
