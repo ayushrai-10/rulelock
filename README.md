@@ -1,51 +1,28 @@
-# RuleLock
+# rulelock
 
-**A business-rule consistency harness for coding agents — built in Node.js + TypeScript with zero runtime dependencies.**
+A small Node.js/TypeScript harness that stops coding agents from silently breaking business rules across files.
 
-## Why RuleLock?
+## Why I built this
 
-Coding agents are good at editing the obvious file and getting unit tests to pass, yet they routinely break real business systems in three ways:
+When you ask a coding agent to change a business rule (like raising a savings interest rate from `4.10%` to `4.30%`, or changing an overdraft grace period from `30` to `45` days), it usually edits the obvious file, gets tests to pass, and calls it done.
 
-1. **Shadow Copies (Missed Duplicates):** You raise a savings interest rate from `4.10% -> 4.30%` in the rate table, while a separate statement printer still hardcodes `4.10%`.
-2. **Ignored Signposts:** A file literally has a comment saying `// NOTE: enforced in src/paymentApproval.js`, and the agent reads it on screen and ignores it.
-3. **Out-of-Sync Coupled Policies:** You move overdraft account restriction from day `30 -> 45`, while the linked payment-approval cutoff stays at day `30` because the agent decides it is "out of scope."
+In real codebases that breaks things in three ways:
+1. Another file still has the old value hardcoded (for example, `4.10%` inside a statement template).
+2. A file has a comment pointing to another file (`// NOTE: enforced in src/paymentApproval.js`) and the agent skips right past it.
+3. Two linked rules move out of sync (account restriction moves to 45 days, while payment approvals still cut off at 30 days).
 
-RuleLock wraps any OpenAI-compatible LLM (Gemini, OpenAI, OpenRouter, or local Ollama) and enforces **four deterministic gates** inside the agent loop so silent business-rule drift cannot ship.
+`rulelock` wraps an OpenAI-compatible LLM loop (Gemini, OpenAI, OpenRouter, or local Ollama) and runs four checks before letting the agent finish:
 
----
+- **Shadow-copy check** (`src/guards/shadowCopy.ts`): tracks numeric values changed in an edit and scans the rest of the repo for leftover copies of the old value.
+- **Signpost check** (`src/guards/signpost.ts`): reads `NOTE:` / `WARNING:` / `SEE ALSO:` file references in opened files and requires the agent to actually open those files before exiting.
+- **Coupled-policy check** (`src/guards/coupledPolicy.ts`): reads `.rulegraph.json` to inject linked rules upfront and verifies all coupled files end up with the same value.
+- **Verification check** (`src/guards/verifier.ts`): runs your test command (like `npm test`) before exit.
 
-## Architecture
+It uses Node's built-in `fetch`, `http`, `child_process`, and `node:test` so there are no runtime dependencies.
 
-```
-Change Request ("Raise savings rate 4.10% -> 4.30%, overdraft 30 -> 45")
-                                │
-                                ▼
-                   ┌─────────────────────────┐
-                   │   Pre-Edit Spec Gate    │  (.rulegraph.json)
-                   └────────────┬────────────┘
-                                │
-                                ▼
-                   ┌─────────────────────────┐
-                   │  Model-Agnostic LLM API │  (OpenAI / Gemini / OpenRouter / Demo)
-                   └────────────┬────────────┘
-                                │ tool calls
-                                ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                         RuleLock Agent Loop                             │
-│                                                                         │
-│  1. Shadow-Copy Scanner   ── finds stale hardcoded values across repo   │
-│  2. Signpost Enforcer     ── requires opening files cited in NOTE/WARN  │
-│  3. Coupled-Policy Gate   ── verifies linked rules match before exit    │
-│  4. Verification Contract ── requires test/build command to exit 0      │
-└──────────────────┬──────────────────────────────────┬───────────────────┘
-                   │                                  │
-                   ▼                                  ▼
-        JSONL Trace Persistence           Live Web Trace UI (SSE :4310)
-```
+## Setup
 
----
-
-## Quickstart (Zero API Key Needed)
+Requires Node 20+.
 
 ```bash
 npm install
@@ -53,20 +30,23 @@ npm run build
 npm test
 ```
 
-### 1. Run the Bank Demo in Your Terminal
-Runs against `demo-bank/` (savings rate `4.10% -> 4.30%` + overdraft `30 -> 45` days) and shows all 3 RuleLock guards catching missed files before `npm test` passes:
+## Quick demo (no API key needed)
+
+There is a small sample bank project in `demo-bank/` with a hardcoded statement rate and a coupled overdraft policy.
 
 ```bash
 npm run demo
 ```
 
-### 2. Launch the Live Web Trace UI
+Or open the local trace viewer (uses SSE to stream each turn and guard block):
+
 ```bash
 npm run ui
+# open http://127.0.0.1:4310 and click "Run Live Bank Demo"
 ```
-Open `http://127.0.0.1:4310` and click **Run Live Bank Demo** to watch Shadow-Copy, Signpost, Coupled-Policy, and Verification events stream live over Server-Sent Events (SSE).
 
-### 3. Run Against Any Real Repository
+## Running on a real repo
+
 Set `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `OPENROUTER_API_KEY`:
 
 ```bash
@@ -77,20 +57,4 @@ npm run dev -- run \
   --verify "npm test"
 ```
 
----
-
-## Project Structure
-
-| File | Responsibility |
-| --- | --- |
-| `src/core/agentLoop.ts` | Main guarded agent loop orchestrating LLM, tools, and all 4 gates |
-| `src/guards/shadowCopy.ts` | Extracts changed numeric constants and scans the repo for stale copies |
-| `src/guards/signpost.ts` | Parses `NOTE:` / `WARNING:` / `SEE ALSO:` file references and enforces opening them |
-| `src/guards/coupledPolicy.ts` | Loads `.rulegraph.json`, injects Pre-Edit Spec, and verifies coupled values match |
-| `src/guards/verifier.ts` | Runs the configured test/build command before allowing exit |
-| `src/tools/workspace.ts` | Path-boundary enforcement and workspace file traversal |
-| `src/tools/registry.ts` | 5 core tools (`list_files`, `read_file`, `edit_file`, `write_file`, `run_shell`) |
-| `src/llm/` | Zero-dependency OpenAI-compatible `fetch` client + deterministic `DemoProvider` |
-| `src/trace/logger.ts` | JSONL trace logger + `EventEmitter` for live streaming |
-| `src/ui/server.ts` | Zero-dependency Node HTTP + SSE server serving `src/ui/index.html` |
-| `demo-bank/` | Mini bank codebase reproducing shadow copies, signposts, and coupled overdraft rules |
+Traces for every run are saved as JSONL files under `.rulelock/traces/`.
