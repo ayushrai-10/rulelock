@@ -41,7 +41,7 @@ Options for \`run\`:
   --verify "<cmd>"     Verification command that must exit 0 (e.g. "npm test")
   --provider <name>    openai | gemini | openrouter | demo
   --model <name>       Model ID override
-  --max-turns <n>      Maximum turns (default: 12)
+  --max-turns <n>      Maximum turns (default: 20)
 `);
 }
 
@@ -129,7 +129,7 @@ async function main(): Promise<void> {
         traceDir: defaultTraceDir,
         task,
         verifyCommand: typeof flags.verify === "string" ? flags.verify : undefined,
-        maxTurns: flags["max-turns"] ? Number(flags["max-turns"]) : 12
+        maxTurns: flags["max-turns"] ? Number(flags["max-turns"]) : 20
       }
     });
 

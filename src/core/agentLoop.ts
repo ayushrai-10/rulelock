@@ -39,7 +39,7 @@ export interface AgentLoopOptions {
 
 export async function runAgentLoop(opts: AgentLoopOptions): Promise<HarnessRunResult> {
   const { provider, config } = opts;
-  const maxTurns = config.maxTurns ?? 12;
+  const maxTurns = config.maxTurns ?? 20;
   const maxToolOutputChars = config.maxToolOutputChars ?? 6000;
   const traceDir = config.traceDir ?? path.join(config.workspaceDir, ".rulelock", "traces");
 
