@@ -1,0 +1,33 @@
+{
+  "name": "rulelock",
+  "version": "1.0.0",
+  "description": "A business-rule consistency harness for coding agents: catches shadow copies, enforces code signposts, and keeps coupled policies in sync.",
+  "type": "module",
+  "bin": {
+    "rulelock": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx src/cli.ts",
+    "demo": "tsx src/cli.ts demo",
+    "ui": "tsx src/cli.ts ui",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "keywords": [
+    "agent-harness",
+    "devtools",
+    "business-rules",
+    "typescript",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

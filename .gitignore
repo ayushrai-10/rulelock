@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.rulelock/
+.env
+*.log
+STUDY_GUIDE.md
+

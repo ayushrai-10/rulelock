@@ -1,0 +1,40 @@
+{
+  "rules": [
+    {
+      "id": "overdraft_grace_days",
+      "name": "Overdraft Grace Period (Days)",
+      "description": "Account restriction day and payment-approval cutoff day must always match so customers are not declined before their account is restricted.",
+      "keywords": ["overdraft", "restriction", "grace", "day"],
+      "locations": [
+        {
+          "file": "src/overdraft.js",
+          "description": "Account restriction threshold",
+          "valuePattern": "OVERDRAFT_RESTRICTION_DAYS\\s*=\\s*(\\d+)"
+        },
+        {
+          "file": "src/paymentApproval.js",
+          "description": "New charge approval cutoff",
+          "valuePattern": "MAX_OVERDRAFT_DAYS_FOR_APPROVAL\\s*=\\s*(\\d+)"
+        }
+      ]
+    },
+    {
+      "id": "savings_interest_rate",
+      "name": "Savings Account Interest Rate (%)",
+      "description": "Rate table and customer monthly statement banner must advertise the exact same APY.",
+      "keywords": ["savings", "interest", "rate", "apy"],
+      "locations": [
+        {
+          "file": "src/rates.js",
+          "description": "Primary savings rate table",
+          "valuePattern": "SAVINGS_INTEREST_RATE\\s*=\\s*([\\d.]+)"
+        },
+        {
+          "file": "src/statementPrinter.js",
+          "description": "Customer monthly statement copy",
+          "valuePattern": "Current APY:\\s*([\\d.]+)%"
+        }
+      ]
+    }
+  ]
+}

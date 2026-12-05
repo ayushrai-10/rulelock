@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RuleLock — Business-Rule Consistency Harness</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #121620;
+      --panel-2: #181d2a;
+      --border: #252c3d;
+      --text: #e6ebf5;
+      --muted: #8b96ad;
+      --accent: #5b8cff;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: var(--panel-2);
+    }
+    .pill.live { color: var(--green); border-color: rgba(34,197,94,0.35); }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.1); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: calc(100vh - 64px);
+    }
+    aside {
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      background: var(--panel);
+    }
+    aside h2 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+    .trace-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      margin-bottom: 6px;
+      background: var(--panel-2);
+    }
+    .trace-item:hover { border-color: var(--border); }
+    .trace-item.active { border-color: var(--accent); background: rgba(91,140,255,0.12); }
+    .trace-item .id { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; }
+    .trace-item .meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    main { padding: 20px 28px; max-width: 1080px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat .val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .stat.red .val { color: var(--red); }
+    .stat.amber .val { color: var(--amber); }
+    .stat.purple .val { color: var(--purple); }
+    .stat.green .val { color: var(--green); }
+    .timeline { display: flex; flex-direction: column; gap: 10px; }
+    .ev {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .ev.guard_shadow_copy { border-left-color: var(--red); background: rgba(239,68,68,0.06); }
+    .ev.guard_signpost { border-left-color: var(--amber); background: rgba(245,158,11,0.08); }
+    .ev.guard_coupled_policy { border-left-color: var(--purple); background: rgba(168,85,247,0.08); }
+    .ev.pre_edit_spec { border-left-color: var(--purple); }
+    .ev.guard_verify { border-left-color: var(--green); background: rgba(34,197,94,0.06); }
+    .ev.tool_call { border-left-color: var(--accent); }
+    .ev.run_complete { border-left-color: var(--green); }
+    .ev-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    .ev.guard_shadow_copy .badge { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .ev.guard_signpost .badge { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .ev.guard_coupled_policy .badge, .ev.pre_edit_spec .badge { background: rgba(168,85,247,0.2); color: #d8b4fe; }
+    .ev.guard_verify .badge { background: rgba(34,197,94,0.2); color: #86efac; }
+    .ev.tool_call .badge { background: rgba(91,140,255,0.2); color: #93c5fd; }
+    .turn { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+    .summary { font-size: 14px; margin-top: 6px; }
+    details { margin-top: 8px; }
+    summary { font-size: 12px; color: var(--muted); cursor: pointer; }
+    pre {
+      margin: 8px 0 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #07090d;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      overflow-x: auto;
+      color: #cbd5e1;
+    }
+    .empty {
+      padding: 48px;
+      text-align: center;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>RuleLock</h1>
+      <span class="pill">Shadow-Copy + Signpost + Coupled-Policy Harness</span>
+      <span class="pill live">SSE Live</span>
+    </div>
+    <button id="run-demo-btn">Run Live Bank Demo</button>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <h2>Saved Traces</h2>
+      <div id="trace-list"></div>
+    </aside>
+    <main>
+      <div class="stats">
+        <div class="stat"><div class="label">Turns</div><div class="val" id="s-turns">0</div></div>
+        <div class="stat red"><div class="label">Shadow Copies Caught</div><div class="val" id="s-shadow">0</div></div>
+        <div class="stat amber"><div class="label">Signpost Blocks</div><div class="val" id="s-signpost">0</div></div>
+        <div class="stat purple"><div class="label">Policy Mismatches</div><div class="val" id="s-policy">0</div></div>
+        <div class="stat green"><div class="label">Verified</div><div class="val" id="s-verify">—</div></div>
+      </div>
+      <div class="timeline" id="timeline">
+        <div class="empty">Click <strong>Run Live Bank Demo</strong> to watch RuleLock catch a hardcoded 4.10% shadow copy, enforce a cross-file NOTE signpost, and block a 30 vs 45 day overdraft mismatch.</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let activeRunId = null;
+    let currentEvents = [];
+
+    const traceListEl = document.getElementById("trace-list");
+    const timelineEl = document.getElementById("timeline");
+    const demoBtn = document.getElementById("run-demo-btn");
+
+    function updateStats(events) {
+      let maxTurn = 0, shadow = 0, signpost = 0, policy = 0, verify = "—";
+      for (const e of events) {
+        if (e.turn > maxTurn) maxTurn = e.turn;
+        if (e.type === "guard_shadow_copy") shadow++;
+        if (e.type === "guard_signpost" && e.summary.startsWith("BLOCKED")) signpost++;
+        if (e.type === "guard_coupled_policy") policy++;
+        if (e.type === "guard_verify") verify = e.data && e.data.passed ? "PASS" : "FAIL";
+      }
+      document.getElementById("s-turns").textContent = maxTurn;
+      document.getElementById("s-shadow").textContent = shadow;
+      document.getElementById("s-signpost").textContent = signpost;
+      document.getElementById("s-policy").textContent = policy;
+      document.getElementById("s-verify").textContent = verify;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function renderTimeline(events) {
+      updateStats(events);
+      if (!events.length) {
+        timelineEl.innerHTML = '<div class="empty">No events yet.</div>';
+        return;
+      }
+      timelineEl.innerHTML = events.map((e) => `
+        <div class="ev ${escapeHtml(e.type)}">
+          <div class="ev-head">
+            <span class="badge">${escapeHtml(e.type)}</span>
+            <span class="turn">turn ${e.turn}</span>
+            <span class="turn">${new Date(e.timestamp).toLocaleTimeString()}</span>
+          </div>
+          <div class="summary">${escapeHtml(e.summary)}</div>
+          ${e.data ? `<details><summary>Inspect payload</summary><pre>${escapeHtml(JSON.stringify(e.data, null, 2))}</pre></details>` : ""}
+        </div>
+      `).join("");
+    }
+
+    async function refreshTraces(selectLatest = false) {
+      const res = await fetch("/api/traces");
+      const { traces } = await res.json();
+      if (!traces.length) {
+        traceListEl.innerHTML = '<div style="font-size:12px;color:#8b96ad">No traces yet.</div>';
+        return;
+      }
+      if (selectLatest && !activeRunId) {
+        await loadTrace(traces[0].runId);
+      }
+      traceListEl.innerHTML = traces.map((t) => `
+        <div class="trace-item ${t.runId === activeRunId ? "active" : ""}" data-id="${escapeHtml(t.runId)}">
+          <div class="id">${escapeHtml(t.runId)}</div>
+          <div class="meta">${t.events} events</div>
+        </div>
+      `).join("");
+      document.querySelectorAll(".trace-item").forEach((el) => {
+        el.onclick = () => loadTrace(el.dataset.id);
+      });
+    }
+
+    async function loadTrace(runId) {
+      activeRunId = runId;
+      const res = await fetch("/api/traces/" + encodeURIComponent(runId));
+      const { events } = await res.json();
+      currentEvents = events;
+      renderTimeline(currentEvents);
+      refreshTraces(false);
+    }
+
+    demoBtn.onclick = async () => {
+      demoBtn.disabled = true;
+      try {
+        const res = await fetch("/api/demo", { method: "POST" });
+        const data = await res.json();
+        if (data.runId) {
+          activeRunId = data.runId;
+          currentEvents = [];
+          renderTimeline([]);
+          refreshTraces(false);
+        }
+      } finally {
+        setTimeout(() => { demoBtn.disabled = false; }, 1200);
+      }
+    };
+
+    const es = new EventSource("/api/stream");
+    es.onmessage = (msg) => {
+      const ev = JSON.parse(msg.data);
+      if (!activeRunId || activeRunId === ev.runId) {
+        activeRunId = ev.runId;
+        currentEvents.push(ev);
+        renderTimeline(currentEvents);
+      }
+      if (ev.type === "run_start" || ev.type === "run_complete" || ev.type === "run_failed") {
+        refreshTraces(false);
+      }
+    };
+
+    refreshTraces(true);
+  </script>
+</body>
+</html>
